@@ -1,0 +1,60 @@
+name: Unpack Zip & Bootstrap Android (One-Click)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack-and-bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Unpack latest uploaded MIND ARENA zip into repo root
+        run: |
+          set -euo pipefail
+          ZIP=$(ls -t mind-arena-*.zip 2>/dev/null | head -n 1 || true)
+          if [ -n "$ZIP" ]; then
+            echo "Unpacking $ZIP ..."
+            unzip -o "$ZIP" -d .
+            rm -f "$ZIP"
+          fi
+          test -f package.json
+
+      - name: Install dependencies + Google Sign-In plugins
+        run: |
+          npm ci
+          npm install @capacitor/app@^9 @capacitor/browser@^9
+
+      - name: Build web bundle & generate android/
+        run: |
+          set -euo pipefail
+          npm run build
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+          if [ -d "resources/android-res" ]; then
+            cp -rf resources/android-res/* android/app/src/main/res/
+          fi
+          node scripts/patch-android-manifest.mjs android/app/src/main/AndroidManifest.xml
+
+      - name: Commit unpacked project & android/ back to repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing to commit."
+            exit 0
+          fi
+          git commit -m "chore: unpack MIND ARENA V3.1 zip & bootstrap Android + Google Sign-In"
+          git push origin "HEAD:${{ github.ref_name }}"
