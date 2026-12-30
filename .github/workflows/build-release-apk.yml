@@ -1,4 +1,4 @@
-name: Build MIND ARENA Android APK (Installable)
+name: Build MIND ARENA Android APK (With Custom Logo)
 
 on:
   push:
@@ -58,6 +58,14 @@ jobs:
         run: |
           npx cap add android || true
           npx cap sync android
+
+      - name: Apply custom MIND ARENA launcher icons
+        working-directory: ${{ steps.locate.outputs.workdir }}
+        run: |
+          if [ -d "resources/android-res" ]; then
+            cp -rf resources/android-res/* android/app/src/main/res/
+            echo "Custom MIND ARENA app icons applied!"
+          fi
 
       - name: Build Installable Signed Android APK
         working-directory: ${{ steps.locate.outputs.workdir }}/android
