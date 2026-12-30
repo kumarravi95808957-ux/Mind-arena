@@ -1,4 +1,4 @@
-name: Build MIND ARENA Android Release APK
+name: Build MIND ARENA Android APK (Installable)
 
 on:
   push:
@@ -30,7 +30,7 @@ jobs:
         run: |
           PKG=$(find . -maxdepth 4 -name "package.json" -not -path "*/node_modules/*" | head -n 1)
           if [ -z "$PKG" ]; then
-            echo "ERROR: package.json not found. Please upload mind-arena-android.zip (not platform.zip) or its extracted files."
+            echo "ERROR: package.json not found. Upload mind-arena-android.zip."
             ls -la
             exit 1
           fi
@@ -59,15 +59,15 @@ jobs:
           npx cap add android || true
           npx cap sync android
 
-      - name: Build Android Release APK
+      - name: Build Installable Signed Android APK
         working-directory: ${{ steps.locate.outputs.workdir }}/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease
+          ./gradlew assembleDebug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MIND-ARENA-release-apk
-          path: ${{ steps.locate.outputs.workdir }}/android/app/build/outputs/apk/release/*.apk
+          name: MIND-ARENA-installable-apk
+          path: ${{ steps.locate.outputs.workdir }}/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
